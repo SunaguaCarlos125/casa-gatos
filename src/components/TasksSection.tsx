@@ -2,12 +2,13 @@
 
 import React, { useState } from "react";
 import {
-  CHORES,
   ChoreType,
   MEMBERS,
   MEMBER_MAP,
   MemberId,
   PeriodKey,
+  ThemeMode,
+  getMemberPalette,
 } from "@/lib/constants";
 import { ChoresPayload } from "@/lib/chores-service";
 import { CatAvatar, PawPrintIcon } from "./CatIcons";
@@ -22,12 +23,14 @@ export interface LastActionInfo {
 
 interface TasksSectionProps {
   activeMemberId: MemberId;
+  theme: ThemeMode;
   chores: ChoresPayload;
   period: PeriodKey;
   loadingPeriod: boolean;
   onChangePeriod: (p: PeriodKey) => void;
   onIncrement: (choreType: ChoreType) => Promise<void>;
   onUndo: (choreType: ChoreType, logId?: number) => Promise<void>;
+  onAddChore: (label: string) => Promise<boolean>;
   lastAction: LastActionInfo | null;
   errorMessage: string | null;
   onDismissError: () => void;
@@ -35,22 +38,27 @@ interface TasksSectionProps {
 
 export function TasksSection({
   activeMemberId,
+  theme,
   chores,
   period,
   loadingPeriod,
   onChangePeriod,
   onIncrement,
   onUndo,
+  onAddChore,
   lastAction,
   errorMessage,
   onDismissError,
 }: TasksSectionProps) {
   const activeMember = MEMBER_MAP[activeMemberId];
-  const otherMembers = MEMBERS.filter((m) => m.id !== activeMemberId);
+  const activePalette = getMemberPalette(activeMember, theme);
 
-  // Controla la animación CSS de huellitas por tarjeta al tocar +1
   const [pawBursts, setPawBursts] = useState<Record<string, number>>({});
   const [undoingKey, setUndoingKey] = useState<string | null>(null);
+
+  const [showAddForm, setShowAddForm] = useState(false);
+  const [newChoreName, setNewChoreName] = useState("");
+  const [savingChore, setSavingChore] = useState(false);
 
   function triggerAdd(choreType: ChoreType) {
     setPawBursts((prev) => ({
@@ -70,8 +78,23 @@ export function TasksSection({
     }
   }
 
+  async function handleCreateChore(e: React.FormEvent) {
+    e.preventDefault();
+    if (!newChoreName.trim() || savingChore) return;
+    setSavingChore(true);
+    try {
+      const ok = await onAddChore(newChoreName.trim());
+      if (ok) {
+        setNewChoreName("");
+        setShowAddForm(false);
+      }
+    } finally {
+      setSavingChore(false);
+    }
+  }
+
   const lastChoreLabel = lastAction
-    ? CHORES.find((c) => c.id === lastAction.choreType)?.shortLabel
+    ? chores.chores.find((c) => c.id === lastAction.choreType)?.label
     : null;
 
   return (
@@ -86,7 +109,7 @@ export function TasksSection({
       {errorMessage && (
         <div
           role="alert"
-          className="mb-3 flex items-center justify-between gap-2 rounded-2xl border border-[#E7C2B7] bg-[#FDF1ED] px-3.5 py-2.5 text-sm text-[#9A3B26]"
+          className="mb-3 flex items-center justify-between gap-2 rounded-2xl border border-[var(--danger-border)] bg-[var(--danger-bg)] px-3.5 py-2.5 text-sm text-[var(--danger-text)]"
         >
           <span>{errorMessage}</span>
           <button
@@ -103,103 +126,121 @@ export function TasksSection({
         <div
           className="mb-3 flex items-center justify-between gap-2 rounded-2xl border px-3.5 py-2 text-xs"
           style={{
-            backgroundColor: activeMember.softBg,
-            borderColor: activeMember.border,
-            color: activeMember.text,
+            backgroundColor: activePalette.softBg,
+            borderColor: activePalette.border,
+            color: activePalette.text,
           }}
         >
-          <span>
+          <span className="truncate">
             Sumaste <strong>+1</strong> en {lastChoreLabel}
           </span>
           <button
             type="button"
             onClick={() => triggerUndo(lastAction.choreType, lastAction.logId)}
             disabled={undoingKey !== null}
-            className="min-h-10 shrink-0 rounded-xl bg-white px-3 text-xs font-semibold text-[#2D2622] shadow-2xs active:scale-95 disabled:opacity-50"
+            className="min-h-10 shrink-0 rounded-xl bg-[var(--surface)] px-3 text-xs font-semibold text-[var(--ink)] shadow-2xs active:scale-95 disabled:opacity-50"
           >
             Deshacer
           </button>
         </div>
       )}
 
+      {/* Lista de tareas */}
       <div className="space-y-3">
-        {CHORES.map((chore) => {
-          const myCount = chores.counts[activeMemberId]?.[chore.id] ?? 0;
+        {chores.chores.map((chore) => {
           const burstKey = pawBursts[chore.id] ?? 0;
 
           return (
             <article
               key={chore.id}
-              className="rounded-3xl border border-[#E6DDD1] bg-white p-4 shadow-2xs"
+              className="rounded-3xl border border-[var(--border-warm)] bg-[var(--surface)] p-4 shadow-2xs"
             >
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0 flex-1">
-                  <h2 className="text-[15px] font-semibold leading-snug text-[#2D2622]">
-                    {chore.label}
-                  </h2>
+              <h2 className="text-[15px] font-semibold leading-snug text-[var(--ink)]">
+                {chore.label}
+              </h2>
 
-                  <div className="mt-2.5">
-                    <TallyMarks count={myCount} color={activeMember.color} />
-                  </div>
-                </div>
-
-                <div className="relative flex shrink-0 flex-col items-end gap-1.5">
-                  {/* Animación de huellitas al tocar +1 */}
-                  {burstKey > 0 && (
-                    <span
-                      key={burstKey}
-                      className="animate-paw pointer-events-none absolute -top-5 right-3"
-                      aria-hidden="true"
-                    >
-                      <PawPrintIcon size={20} color={activeMember.color} />
-                    </span>
-                  )}
-
-                  <button
-                    type="button"
-                    onClick={() => triggerAdd(chore.id)}
-                    style={{ backgroundColor: activeMember.color }}
-                    className="flex min-h-12 min-w-16 items-center justify-center rounded-2xl px-4 text-base font-bold text-white shadow-2xs transition-transform active:scale-95"
-                    aria-label={`Sumar 1 a ${chore.label} para ${activeMember.name}`}
-                  >
-                    +1
-                  </button>
-
-                  {myCount > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => triggerUndo(chore.id)}
-                      disabled={undoingKey !== null}
-                      className="min-h-9 rounded-xl px-2 text-xs font-medium text-[#7A6F67] hover:bg-[#FAF7F2] hover:text-[#2D2622] disabled:opacity-40"
-                      aria-label={`Deshacer último registro de ${chore.label}`}
-                    >
-                      Deshacer
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              {/* Contadores de las otras dos personas */}
-              <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-[#F2ECE3] pt-2.5">
-                {otherMembers.map((member) => {
+              {/* Contadores con palitos y total de los 3 integrantes */}
+              <div className="mt-3 space-y-2">
+                {MEMBERS.map((member) => {
+                  const isMe = member.id === activeMemberId;
+                  const palette = getMemberPalette(member, theme);
                   const count = chores.counts[member.id]?.[chore.id] ?? 0;
+
                   return (
                     <div
                       key={member.id}
-                      className="flex items-center gap-1.5 text-xs text-[#6E635B]"
+                      style={
+                        isMe
+                          ? {
+                              backgroundColor: palette.softBg,
+                              borderColor: palette.border,
+                            }
+                          : undefined
+                      }
+                      className={`flex items-center justify-between gap-2 rounded-2xl px-2.5 py-2 ${
+                        isMe
+                          ? "border"
+                          : "border border-transparent bg-[var(--bg-cream)]/60"
+                      }`}
                     >
-                      <CatAvatar
-                        variant={member.catVariant}
-                        color={member.color}
-                        size={20}
-                      />
-                      <span className="font-medium">{member.name}:</span>
-                      <span
-                        className="font-semibold tabular-nums"
-                        style={{ color: count > 0 ? member.color : "#9A8D82" }}
-                      >
-                        {count}
-                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-1.5">
+                          <CatAvatar
+                            variant={member.catVariant}
+                            color={palette.color}
+                            size={22}
+                          />
+                          <span
+                            className="text-xs font-semibold"
+                            style={{ color: palette.text }}
+                          >
+                            {member.name}
+                          </span>
+                        </div>
+                        <div className="mt-1.5 pl-0.5">
+                          <TallyMarks
+                            count={count}
+                            color={palette.color}
+                            compact
+                          />
+                        </div>
+                      </div>
+
+                      {isMe && (
+                        <div className="relative flex shrink-0 items-center gap-1.5">
+                          {burstKey > 0 && (
+                            <span
+                              key={burstKey}
+                              className="animate-paw pointer-events-none absolute -top-5 right-3"
+                              aria-hidden="true"
+                            >
+                              <PawPrintIcon size={20} color={palette.color} />
+                            </span>
+                          )}
+
+                          {count > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => triggerUndo(chore.id)}
+                              disabled={undoingKey !== null}
+                              className="min-h-12 rounded-2xl border border-[var(--border-warm)] bg-[var(--surface)] px-2.5 text-xs font-medium text-[var(--ink-muted)] active:scale-95 disabled:opacity-40"
+                              aria-label={`Deshacer último registro de ${chore.label}`}
+                            >
+                              Deshacer
+                            </button>
+                          )}
+
+                          <button
+                            type="button"
+                            onClick={() => triggerAdd(chore.id)}
+                            style={{ backgroundColor: palette.color }}
+                            className="flex min-h-12 min-w-14 items-center justify-center rounded-2xl px-3.5 text-base font-bold text-white shadow-2xs transition-transform active:scale-95"
+                            aria-label={`Sumar 1 a ${chore.label} para ${member.name}`}
+                          >
+                            +1
+                          </button>
+                        </div>
+                      )}
                     </div>
                   );
                 })}
@@ -207,6 +248,62 @@ export function TasksSection({
             </article>
           );
         })}
+      </div>
+
+      {/* Botón / formulario para agregar nueva tarea fija */}
+      <div className="mt-4">
+        {!showAddForm ? (
+          <button
+            type="button"
+            onClick={() => setShowAddForm(true)}
+            className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-[var(--border-input)] bg-[var(--surface)] px-4 text-sm font-semibold text-[var(--ink)] active:scale-[0.99]"
+          >
+            <span>+ Agregar tarea</span>
+          </button>
+        ) : (
+          <form
+            onSubmit={handleCreateChore}
+            className="rounded-3xl border border-[var(--border-warm)] bg-[var(--surface)] p-4 shadow-2xs"
+          >
+            <label
+              htmlFor="new-chore-name"
+              className="mb-1.5 block text-xs font-semibold text-[var(--ink-muted)]"
+            >
+              Nueva tarea fija (aparecerá para todos)
+            </label>
+            <input
+              id="new-chore-name"
+              type="text"
+              value={newChoreName}
+              onChange={(e) => setNewChoreName(e.target.value)}
+              placeholder="Ej. Sacar la basura, dar comida a la gata..."
+              maxLength={80}
+              className="min-h-12 w-full rounded-2xl border border-[var(--border-input)] bg-[var(--bg-cream)] px-3.5 text-sm text-[var(--ink)] outline-none focus:border-[#4F7A65] focus:bg-[var(--surface)]"
+              autoFocus
+            />
+            <div className="mt-3 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowAddForm(false);
+                  setNewChoreName("");
+                }}
+                disabled={savingChore}
+                className="min-h-12 rounded-2xl border border-[var(--border-warm)] bg-[var(--bg-cream)] px-4 text-sm font-medium text-[var(--ink-muted)]"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                disabled={savingChore || !newChoreName.trim()}
+                style={{ backgroundColor: activePalette.color }}
+                className="min-h-12 rounded-2xl px-5 text-sm font-semibold text-white disabled:opacity-45"
+              >
+                {savingChore ? "Guardando..." : "Guardar"}
+              </button>
+            </div>
+          </form>
+        )}
       </div>
     </section>
   );

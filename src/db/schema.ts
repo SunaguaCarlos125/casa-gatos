@@ -2,11 +2,21 @@ import {
   boolean,
   index,
   integer,
+  numeric,
   pgTable,
   serial,
   text,
   timestamp,
 } from "drizzle-orm/pg-core";
+
+export const chores = pgTable("chores", {
+  id: text("id").primaryKey(),
+  label: text("label").notNull(),
+  sortOrder: integer("sort_order").default(0).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+});
 
 export const choreLogs = pgTable(
   "chore_logs",
@@ -34,6 +44,8 @@ export const shoppingItems = pgTable(
     id: serial("id").primaryKey(),
     name: text("name").notNull(),
     quantity: text("quantity"),
+    suggestedPrice: numeric("suggested_price", { precision: 10, scale: 2 }),
+    paidPrice: numeric("paid_price", { precision: 10, scale: 2 }),
     addedBy: text("added_by").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()
@@ -59,5 +71,6 @@ export const authRateLimits = pgTable("auth_rate_limits", {
     .notNull(),
 });
 
+export type ChoreRow = typeof chores.$inferSelect;
 export type ChoreLogRow = typeof choreLogs.$inferSelect;
 export type ShoppingItemRow = typeof shoppingItems.$inferSelect;

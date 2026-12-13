@@ -4,7 +4,10 @@ import { isAuthenticated } from "@/lib/auth";
 import { getDb } from "@/db";
 import { shoppingItems } from "@/db/schema";
 import { isValidMemberId } from "@/lib/constants";
-import { serializeShoppingItem } from "@/lib/shopping-service";
+import {
+  parseOptionalPrice,
+  serializeShoppingItem,
+} from "@/lib/shopping-service";
 
 function parseId(raw: string): number | null {
   const num = Number(raw);
@@ -29,6 +32,8 @@ export async function PATCH(
     const body = (await request.json().catch(() => null)) as {
       name?: unknown;
       quantity?: unknown;
+      suggestedPrice?: unknown;
+      paidPrice?: unknown;
       isBought?: unknown;
       memberId?: unknown;
     } | null;
@@ -40,6 +45,8 @@ export async function PATCH(
     const updates: {
       name?: string;
       quantity?: string | null;
+      suggestedPrice?: string | null;
+      paidPrice?: string | null;
       isBought?: boolean;
       boughtBy?: string | null;
       boughtAt?: Date | null;
@@ -65,6 +72,17 @@ export async function PATCH(
       }
     }
 
+    if (body.suggestedPrice !== undefined) {
+      const parsedSuggested = parseOptionalPrice(body.suggestedPrice);
+      if (!parsedSuggested.ok) {
+        return NextResponse.json(
+          { error: parsedSuggested.error },
+          { status: 400 }
+        );
+      }
+      updates.suggestedPrice = parsedSuggested.value;
+    }
+
     if (typeof body.isBought === "boolean") {
       updates.isBought = body.isBought;
       if (body.isBought) {
@@ -76,10 +94,33 @@ export async function PATCH(
         }
         updates.boughtBy = body.memberId;
         updates.boughtAt = new Date();
+        if (body.paidPrice !== undefined) {
+          const parsedPaid = parseOptionalPrice(body.paidPrice);
+          if (!parsedPaid.ok) {
+            return NextResponse.json(
+              { error: parsedPaid.error },
+              { status: 400 }
+            );
+          }
+          updates.paidPrice = parsedPaid.value;
+        } else {
+          updates.paidPrice = null;
+        }
       } else {
+        // Al desmarcar, siempre borramos quién compró, cuándo y el total pagado
         updates.boughtBy = null;
         updates.boughtAt = null;
+        updates.paidPrice = null;
       }
+    } else if (body.paidPrice !== undefined) {
+      const parsedPaid = parseOptionalPrice(body.paidPrice);
+      if (!parsedPaid.ok) {
+        return NextResponse.json(
+          { error: parsedPaid.error },
+          { status: 400 }
+        );
+      }
+      updates.paidPrice = parsedPaid.value;
     }
 
     if (Object.keys(updates).length === 0) {

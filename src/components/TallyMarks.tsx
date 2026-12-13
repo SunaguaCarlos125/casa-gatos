@@ -19,24 +19,22 @@ export function TallyMarks({
   const fullGroups = Math.floor(safeCount / 5);
   const remainder = safeCount % 5;
 
-  // Para evitar SVGs gigantes si alguien acumula muchísimos registros en "Total",
-  // mostramos hasta 6 grupos completos (30 palitos) y un indicador "+N" junto al total.
-  const maxGroupsToDraw = compact ? 3 : 6;
+  const maxGroupsToDraw = compact ? 4 : 6;
   const drawnFullGroups = Math.min(fullGroups, maxGroupsToDraw);
   const hasOverflow = fullGroups > maxGroupsToDraw;
   const drawnRemainder = hasOverflow ? 0 : remainder;
 
   const totalGroups = drawnFullGroups + (drawnRemainder > 0 ? 1 : 0);
-  const strokeWidth = compact ? 1.8 : 2.1;
-  const height = compact ? 18 : 24;
+  const strokeWidth = compact ? 1.9 : 2.1;
+  const height = compact ? 18 : 22;
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-center gap-1.5">
       {safeCount === 0 ? (
-        <span className="text-xs text-[#9A8D82]">Sin registros</span>
+        <span className="text-xs text-[var(--ink-subtle)]">—</span>
       ) : (
         <div
-          className="flex flex-wrap items-center gap-x-2.5 gap-y-1"
+          className="flex flex-wrap items-center gap-x-2 gap-y-1"
           aria-hidden="true"
         >
           {Array.from({ length: totalGroups }).map((_, groupIdx) => {
@@ -45,7 +43,7 @@ export function TallyMarks({
             return (
               <svg
                 key={groupIdx}
-                width={compact ? 24 : 30}
+                width={compact ? 22 : 28}
                 height={height}
                 viewBox="0 0 30 24"
                 fill="none"
@@ -110,7 +108,7 @@ export function TallyMarks({
             );
           })}
           {hasOverflow && (
-            <span className="text-xs font-medium text-[#7A6F67]">…</span>
+            <span className="text-xs font-medium text-[var(--ink-subtle)]">…</span>
           )}
         </div>
       )}
@@ -120,7 +118,7 @@ export function TallyMarks({
           compact ? "px-2 py-0.5 text-xs" : "px-2.5 py-0.5 text-sm"
         }`}
         style={{
-          backgroundColor: `${color}1A`,
+          backgroundColor: `${color}22`,
           color,
         }}
         aria-label={`${safeCount} ${safeCount === 1 ? "vez" : "veces"}`}

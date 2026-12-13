@@ -5,6 +5,7 @@ import { shoppingItems } from "@/db/schema";
 import { isValidMemberId } from "@/lib/constants";
 import {
   getShoppingItems,
+  parseOptionalPrice,
   serializeShoppingItem,
 } from "@/lib/shopping-service";
 
@@ -37,6 +38,7 @@ export async function POST(request: Request) {
     const body = (await request.json().catch(() => null)) as {
       name?: unknown;
       quantity?: unknown;
+      suggestedPrice?: unknown;
       addedBy?: unknown;
     } | null;
 
@@ -59,12 +61,21 @@ export async function POST(request: Request) {
       );
     }
 
+    const parsedSuggested = parseOptionalPrice(body?.suggestedPrice);
+    if (!parsedSuggested.ok) {
+      return NextResponse.json(
+        { error: parsedSuggested.error },
+        { status: 400 }
+      );
+    }
+
     const db = getDb();
     const [inserted] = await db
       .insert(shoppingItems)
       .values({
         name,
         quantity,
+        suggestedPrice: parsedSuggested.value,
         addedBy: body.addedBy,
       })
       .returning();

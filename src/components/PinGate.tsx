@@ -45,15 +45,15 @@ export function PinGate() {
 
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center px-5 py-8">
-      <div className="w-full rounded-3xl border border-[#E6DDD1] bg-white p-6 shadow-xs">
+      <div className="w-full rounded-3xl border border-[var(--border-warm)] bg-[var(--surface)] p-6 shadow-xs">
         <div className="flex flex-col items-center text-center">
-          <div className="mb-3 flex h-16 w-16 items-center justify-center rounded-2xl border border-[#E6DDD1] bg-[#FAF7F2]">
-            <LogoCatIcon size={38} />
+          <div className="mb-3 flex h-16 w-16 items-center justify-center rounded-2xl border border-[var(--border-warm)] bg-[var(--bg-cream)]">
+            <LogoCatIcon size={44} />
           </div>
-          <h1 className="text-xl font-semibold tracking-tight text-[#2D2622]">
+          <h1 className="text-xl font-semibold tracking-tight text-[var(--ink)]">
             Casa de Gatos
           </h1>
-          <p className="mt-1 text-sm text-[#6E635B]">
+          <p className="mt-1 text-sm text-[var(--ink-muted)]">
             Ingresa la clave familiar para entrar
           </p>
         </div>
@@ -62,7 +62,7 @@ export function PinGate() {
           <div>
             <label
               htmlFor="family-pin"
-              className="mb-1.5 block text-xs font-medium text-[#6E635B]"
+              className="mb-1.5 block text-xs font-medium text-[var(--ink-muted)]"
             >
               Clave familiar
             </label>
@@ -75,7 +75,7 @@ export function PinGate() {
               onChange={(e) => setPin(e.target.value)}
               placeholder="Escribe la clave..."
               disabled={loading}
-              className="min-h-12 w-full rounded-2xl border border-[#DDD2C3] bg-[#FAF7F2] px-4 text-center text-lg tracking-widest text-[#2D2622] outline-none transition-colors focus:border-[#C26D4A] focus:bg-white"
+              className="min-h-12 w-full rounded-2xl border border-[var(--border-input)] bg-[var(--bg-cream)] px-4 text-center text-lg tracking-widest text-[var(--ink)] outline-none transition-colors focus:border-[#4F7A65] focus:bg-[var(--surface)]"
               autoFocus
             />
           </div>
@@ -83,7 +83,7 @@ export function PinGate() {
           {error && (
             <p
               role="alert"
-              className="rounded-xl border border-[#E7C2B7] bg-[#FDF1ED] px-3.5 py-2.5 text-center text-sm text-[#9A3B26]"
+              className="rounded-xl border border-[var(--danger-border)] bg-[var(--danger-bg)] px-3.5 py-2.5 text-center text-sm text-[var(--danger-text)]"
             >
               {error}
             </p>
@@ -92,13 +92,13 @@ export function PinGate() {
           <button
             type="submit"
             disabled={loading || !pin.trim()}
-            className="min-h-12 w-full rounded-2xl bg-[#2D2622] px-4 text-base font-medium text-[#FAF7F2] transition-opacity hover:opacity-95 active:scale-[0.99] disabled:opacity-45"
+            className="min-h-12 w-full rounded-2xl bg-[var(--btn-primary-bg)] px-4 text-base font-medium text-[var(--btn-primary-text)] transition-opacity hover:opacity-95 active:scale-[0.99] disabled:opacity-45"
           >
             {loading ? "Verificando..." : "Entrar"}
           </button>
         </form>
 
-        <p className="mt-5 text-center text-xs text-[#8C7E74]">
+        <p className="mt-5 text-center text-xs text-[var(--ink-subtle)]">
           Tu dispositivo recordará la sesión de forma segura.
         </p>
       </div>

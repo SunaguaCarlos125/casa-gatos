@@ -8,6 +8,13 @@
       "when": 1797091166958,
       "tag": "0000_aberrant_bulldozer",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797129865985,
+      "tag": "0001_panoramic_riptide",
+      "breakpoints": true
     }
   ]
 }

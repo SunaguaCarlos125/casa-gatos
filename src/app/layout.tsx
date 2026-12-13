@@ -1,4 +1,6 @@
 import type { Metadata, Viewport } from "next";
+import { cookies } from "next/headers";
+import { isValidTheme, THEME_COOKIE_NAME, ThemeMode } from "@/lib/constants";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -18,17 +20,24 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#FAF7F2",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#FAF7F2" },
+    { media: "(prefers-color-scheme: dark)", color: "#181513" },
+  ],
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const cookieStore = await cookies();
+  const rawTheme = cookieStore.get(THEME_COOKIE_NAME)?.value;
+  const initialTheme: ThemeMode = isValidTheme(rawTheme) ? rawTheme : "light";
+
   return (
-    <html lang="es">
-      <body className="min-h-dvh bg-[#FAF7F2] text-[#2D2622]">
+    <html lang="es" data-theme={initialTheme}>
+      <body className="min-h-dvh bg-[var(--bg-cream)] text-[var(--ink)]">
         <div className="mx-auto min-h-dvh w-full max-w-md">{children}</div>
       </body>
     </html>

@@ -26,10 +26,8 @@ export function CatAvatar({
       className={className}
       aria-hidden="true"
     >
-      {/* Fondo suave circular */}
-      <circle cx="20" cy="21" r="17" fill={color} fillOpacity="0.14" />
+      <circle cx="20" cy="21" r="17" fill={color} fillOpacity="0.16" />
 
-      {/* Orejas */}
       <path
         d="M11 18L10 8.5L17.5 13.5"
         fill="#FFFFFF"
@@ -47,7 +45,6 @@ export function CatAvatar({
         strokeLinejoin="round"
       />
 
-      {/* Cabeza */}
       <ellipse
         cx="20"
         cy="22"
@@ -58,10 +55,8 @@ export function CatAvatar({
         strokeWidth="1.8"
       />
 
-      {/* Detalles por variante */}
       {variant === "tabby" && (
         <>
-          {/* Rayitas en la frente (Carlos) */}
           <path
             d="M20 13.2V16.2M17 13.8L17.8 16.2M23 13.8L22.2 16.2"
             stroke={color}
@@ -75,7 +70,6 @@ export function CatAvatar({
 
       {variant === "tuxedo" && (
         <>
-          {/* Antifaz sutil / oreja rellena (Kevin) */}
           <path
             d="M11.6 15.8L11.2 10.6L15.6 13.5Z"
             fill={color}
@@ -93,7 +87,6 @@ export function CatAvatar({
 
       {variant === "calico" && (
         <>
-          {/* Manchita suave + ojitos sonrientes (Miauma) */}
           <path
             d="M21 13.2C25.5 13.4 29 15.6 30 18.6C27.2 19.2 24.4 17.6 22.8 15.2C22 14.3 21.4 13.7 21 13.2Z"
             fill={color}
@@ -114,7 +107,6 @@ export function CatAvatar({
         </>
       )}
 
-      {/* Nariz y boquita */}
       <path
         d="M19 24L20 25L21 24"
         stroke={color}
@@ -129,7 +121,6 @@ export function CatAvatar({
         strokeLinecap="round"
       />
 
-      {/* Bigotes */}
       <path
         d="M7.5 22.2H11.2M8 24.8L11.4 24.2M28.8 22.2H32.5M28.6 24.2L32 24.8"
         stroke={color}
@@ -168,6 +159,10 @@ export function PawPrintIcon({
   );
 }
 
+/**
+ * Gata blanca y negra durmiendo (solo para Compras cuando no hay pendientes):
+ * cuerpo enroscado blanco, cabecita negra con franja blanca, naricita rosada y colita negra.
+ */
 export function SleepingCatIllustration({ className = "" }: { className?: string }) {
   return (
     <svg
@@ -180,82 +175,104 @@ export function SleepingCatIllustration({ className = "" }: { className?: string
       aria-hidden="true"
     >
       {/* Sombra suave */}
-      <ellipse cx="74" cy="82" rx="54" ry="7" fill="#E8E0D5" fillOpacity="0.7" />
-      {/* Cuerpo acurrucado */}
+      <ellipse cx="74" cy="82" rx="54" ry="7" fill="var(--shadow-cat)" fillOpacity="0.75" />
+
+      {/* Cuerpo enroscado completamente blanco */}
       <path
-        d="M32 76C30 56 46 42 74 42C102 42 116 55 114 74C113 80 105 82 96 82H46C36 82 32.5 79.5 32 76Z"
+        d="M34 75 C32 54 48 40 75 40 C103 40 116 54 114 74 C113 80 105 82 96 82 H46 C37 82 34.5 79 34 75 Z"
         fill="#FFFFFF"
-        stroke="#5A4F47"
+        stroke="#26221F"
         strokeWidth="2"
         strokeLinejoin="round"
       />
-      {/* Cola enrollada */}
+
+      {/* Colita negra enroscada */}
       <path
-        d="M111 72C122 72 126 63 121 57C117 52 108 56 108 62"
-        stroke="#5A4F47"
-        strokeWidth="2"
+        d="M111 73 C122 73 127 63 121 57 C117 52 109 56 109 62"
+        stroke="#26221F"
+        strokeWidth="4.2"
         strokeLinecap="round"
       />
-      {/* Cabeza descansando */}
-      <path
-        d="M36 62L33 49L44 54"
+
+      {/* Patita blanca delantera descansando */}
+      <ellipse
+        cx="70"
+        cy="79"
+        rx="7.5"
+        ry="4"
         fill="#FFFFFF"
-        stroke="#5A4F47"
-        strokeWidth="2"
-        strokeLinecap="round"
+        stroke="#26221F"
+        strokeWidth="1.8"
+      />
+
+      {/* Orejas negras */}
+      <path
+        d="M36 60 L33 47 L45 53 Z"
+        fill="#26221F"
+        stroke="#26221F"
+        strokeWidth="1.8"
         strokeLinejoin="round"
       />
       <path
-        d="M57 54L64 47L63 60"
-        fill="#FFFFFF"
-        stroke="#5A4F47"
-        strokeWidth="2"
-        strokeLinecap="round"
+        d="M57 53 L65 46 L63 59 Z"
+        fill="#26221F"
+        stroke="#26221F"
+        strokeWidth="1.8"
         strokeLinejoin="round"
       />
+
+      {/* Cabecita negra */}
       <ellipse
         cx="50"
         cy="66"
         rx="16"
         ry="13"
-        fill="#FFFFFF"
-        stroke="#5A4F47"
+        fill="#26221F"
+        stroke="#26221F"
         strokeWidth="2"
       />
+
+      {/* Franja blanca en la carita y hocico blanco */}
+      <path
+        d="M50 54.5 C48.8 58 47.2 61.5 46 65 C42 65.5 38 67.5 35.4 69.8 C37.8 75.2 43.4 78.6 50 78.6 C56.6 78.6 62.2 75.2 64.6 69.8 C62 67.5 58 65.5 54 65 C52.8 61.5 51.2 58 50 54.5 Z"
+        fill="#FFFFFF"
+      />
+
       {/* Ojitos cerrados */}
       <path
-        d="M41.5 66.5C43 68.5 46 68.5 47.5 66.5"
-        stroke="#5A4F47"
-        strokeWidth="1.8"
+        d="M40.5 64.5 C42 66.2 44.5 66.2 46 64.5"
+        stroke="#FAF7F2"
+        strokeWidth="1.6"
         strokeLinecap="round"
       />
       <path
-        d="M52.5 66.5C54 68.5 57 68.5 58.5 66.5"
-        stroke="#5A4F47"
-        strokeWidth="1.8"
+        d="M54 64.5 C55.5 66.2 58 66.2 59.5 64.5"
+        stroke="#FAF7F2"
+        strokeWidth="1.6"
         strokeLinecap="round"
       />
-      {/* Naricita */}
-      <circle cx="50" cy="70" r="1.4" fill="#C26D4A" />
-      {/* Bigotes */}
+
+      {/* Naricita rosada */}
+      <circle cx="50" cy="70.5" r="1.5" fill="#EB8989" />
+
+      {/* Bigotes finos */}
       <path
-        d="M29 67H34M30 71L34.5 70M65.5 67H70.5M65 70L69.5 71"
+        d="M28 67.5 H34 M29 71.5 L34.5 70.5 M65.5 67.5 H71.5 M65 70.5 L70.5 71.5"
         stroke="#8C7E74"
-        strokeWidth="1.4"
+        strokeWidth="1.3"
         strokeLinecap="round"
       />
-      {/* Patita apoyada */}
-      <ellipse cx="69" cy="79" rx="7" ry="4" fill="#FFFFFF" stroke="#5A4F47" strokeWidth="1.8" />
+
       {/* Zzz minimalistas */}
       <path
-        d="M78 32H85L78 39H85"
+        d="M80 31 H87 L80 38 H87"
         stroke="#9A8D82"
         strokeWidth="1.6"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
       <path
-        d="M91 20H100L91 29H100"
+        d="M93 19 H102 L93 28 H102"
         stroke="#B3A69B"
         strokeWidth="1.6"
         strokeLinecap="round"
@@ -265,29 +282,46 @@ export function SleepingCatIllustration({ className = "" }: { className?: string
   );
 }
 
+/**
+ * Logo oficial de Casa de Gatos basado en la gata blanca y negra de la familia.
+ */
 export function LogoCatIcon({ size = 28 }: { size?: number }) {
   return (
     <svg
       width={size}
       height={size}
-      viewBox="0 0 32 32"
+      viewBox="0 0 120 120"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       aria-hidden="true"
     >
       <path
-        d="M7 14L6 5.5L13 10C14.8 9.4 17.2 9.4 19 10L26 5.5L25 14C26.3 15.6 27 17.5 27 19.5C27 24.2 22.1 27.5 16 27.5C9.9 27.5 5 24.2 5 19.5C5 17.5 5.7 15.6 7 14Z"
-        fill="#FFFFFF"
-        stroke="#2D2622"
-        strokeWidth="1.8"
+        d="M26 46 L18 16 C17.4 13.2 20.2 11 23 12.5 L44 25 C53 22 67 22 76 25 L97 12.5 C99.8 11 102.6 13.2 102 16 L94 46 C100.5 53 104 62 104 71 C104 90.5 85 104 60 104 C35 104 16 90.5 16 71 C16 62 19.5 53 26 46 Z"
+        fill="#26221F"
+        stroke="#26221F"
+        strokeWidth="3.5"
         strokeLinejoin="round"
       />
-      <circle cx="12" cy="18.5" r="1.4" fill="#2D2622" />
-      <circle cx="20" cy="18.5" r="1.4" fill="#2D2622" />
+      <path d="M29 40 L25 20.5 L40.5 29.5 Z" fill="#FAF7F2" />
+      <path d="M91 40 L95 20.5 L79.5 29.5 Z" fill="#FAF7F2" />
       <path
-        d="M15 21L16 22L17 21"
-        stroke="#C26D4A"
-        strokeWidth="1.5"
+        d="M60 31 C57 38.5 53.5 46 50 53 C47.6 58 50 65 50 67.5 C41 66.2 31.5 71 20.6 74 C23.3 90.5 39.8 101.2 60 101.2 C80.2 101.2 96.7 90.5 99.4 74 C88.5 71 79 66.2 70 67.5 C70 65 72.4 58 70 53 C66.5 46 63 38.5 60 31 Z"
+        fill="#FFFFFF"
+      />
+      <ellipse cx="41" cy="60.5" rx="7.2" ry="6.5" fill="#9CB85B" />
+      <ellipse cx="41.5" cy="60.2" rx="4" ry="4.8" fill="#26221F" />
+      <circle cx="39.2" cy="58" r="1.6" fill="#FFFFFF" />
+      <ellipse cx="79" cy="60.5" rx="7.2" ry="6.5" fill="#9CB85B" />
+      <ellipse cx="78.5" cy="60.2" rx="4" ry="4.8" fill="#26221F" />
+      <circle cx="76.4" cy="58" r="1.6" fill="#FFFFFF" />
+      <path
+        d="M54.8 73.5 C54.8 71.4 57 70.6 60 71.5 C63 70.6 65.2 71.4 65.2 73.5 C65.2 75.8 61.8 78.4 60 79.4 C58.2 78.4 54.8 75.8 54.8 73.5 Z"
+        fill="#EB8989"
+      />
+      <path
+        d="M60 79.4 V83.5 M52 85.4 C54.8 87.2 58.6 86 60 83.5 C61.4 86 65.2 87.2 68 85.4"
+        stroke="#26221F"
+        strokeWidth="2.8"
         strokeLinecap="round"
         strokeLinejoin="round"
       />

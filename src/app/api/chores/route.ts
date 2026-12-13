@@ -4,12 +4,11 @@ import { isAuthenticated } from "@/lib/auth";
 import { getDb } from "@/db";
 import { choreLogs } from "@/db/schema";
 import {
-  isValidChoreType,
   isValidMemberId,
   isValidPeriod,
   PeriodKey,
 } from "@/lib/constants";
-import { getChoresSummary } from "@/lib/chores-service";
+import { choreExists, getChoresSummary } from "@/lib/chores-service";
 
 export async function GET(request: NextRequest) {
   if (!(await isAuthenticated())) {
@@ -44,7 +43,11 @@ export async function POST(request: Request) {
       choreType?: unknown;
     } | null;
 
-    if (!isValidMemberId(body?.memberId) || !isValidChoreType(body?.choreType)) {
+    if (
+      !isValidMemberId(body?.memberId) ||
+      typeof body?.choreType !== "string" ||
+      !(await choreExists(body.choreType))
+    ) {
       return NextResponse.json(
         { error: "Persona o tarea inválida." },
         { status: 400 }
@@ -102,7 +105,6 @@ export async function DELETE(request: Request) {
 
     const db = getDb();
 
-    // Si viene un ID específico, borramos exactamente ese registro de esa persona
     if (typeof body?.id === "number" && Number.isInteger(body.id)) {
       const deleted = await db
         .delete(choreLogs)
@@ -125,9 +127,8 @@ export async function DELETE(request: Request) {
       });
     }
 
-    // Si no viene ID, borramos el último registro de esa persona (y tarea si se indicó)
     const conditions = [eq(choreLogs.memberId, body.memberId)];
-    if (isValidChoreType(body?.choreType)) {
+    if (typeof body?.choreType === "string" && (await choreExists(body.choreType))) {
       conditions.push(eq(choreLogs.choreType, body.choreType));
     }
 

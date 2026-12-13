@@ -3,11 +3,16 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
+  ChoreInfo,
   ChoreType,
   MEMBER_MAP,
   MemberId,
   PeriodKey,
+  THEME_COOKIE_NAME,
+  ThemeMode,
+  getMemberPalette,
   isValidMemberId,
+  isValidTheme,
 } from "@/lib/constants";
 import { ChoresPayload } from "@/lib/chores-service";
 import { ShoppingItemDTO } from "@/lib/shopping-service";
@@ -27,6 +32,7 @@ type TabKey = "tasks" | "shopping" | "summary";
 
 interface AppShellProps {
   initialMember: MemberId | null;
+  initialTheme: ThemeMode;
   initialChores: ChoresPayload;
   initialShoppingItems: ShoppingItemDTO[];
 }
@@ -38,17 +44,31 @@ function persistMemberPreference(memberId: MemberId) {
       365 * 24 * 60 * 60
     }; SameSite=Lax`;
   } catch {
-    // Ignorar si almacenamiento local está restringido
+    // Ignorar
+  }
+}
+
+function persistThemePreference(theme: ThemeMode) {
+  try {
+    document.documentElement.dataset.theme = theme;
+    localStorage.setItem(THEME_COOKIE_NAME, theme);
+    document.cookie = `${THEME_COOKIE_NAME}=${theme}; path=/; max-age=${
+      365 * 24 * 60 * 60
+    }; SameSite=Lax`;
+  } catch {
+    // Ignorar
   }
 }
 
 export function AppShell({
   initialMember,
+  initialTheme,
   initialChores,
   initialShoppingItems,
 }: AppShellProps) {
   const router = useRouter();
   const [memberId, setMemberId] = useState<MemberId | null>(initialMember);
+  const [theme, setTheme] = useState<ThemeMode>(initialTheme);
   const [showSwitcher, setShowSwitcher] = useState(false);
   const [activeTab, setActiveTab] = useState<TabKey>("tasks");
   const [loggingOut, setLoggingOut] = useState(false);
@@ -79,7 +99,21 @@ export function AppShell({
         // Ignorar
       }
     }
-  }, [memberId]);
+    try {
+      const storedTheme = localStorage.getItem(THEME_COOKIE_NAME);
+      if (isValidTheme(storedTheme) && storedTheme !== theme) {
+        setTheme(storedTheme);
+        document.documentElement.dataset.theme = storedTheme;
+      }
+    } catch {
+      // Ignorar
+    }
+  }, [memberId, theme]);
+
+  function handleChangeTheme(nextTheme: ThemeMode) {
+    setTheme(nextTheme);
+    persistThemePreference(nextTheme);
+  }
 
   const fetchChores = useCallback(
     async (targetPeriod: PeriodKey, showSpinner = false) => {
@@ -128,7 +162,7 @@ export function AppShell({
     void fetchShopping();
   }, [fetchChores, fetchShopping]);
 
-  // Actualiza al abrir/volver a la app y cada 30 segundos SOLO mientras esté visible
+  // Actualiza al volver a la app y cada 30 segundos SOLO mientras esté visible
   useEffect(() => {
     let intervalId: ReturnType<typeof setInterval> | null = null;
 
@@ -287,10 +321,54 @@ export function AppShell({
     }
   }
 
+  async function handleAddChore(label: string): Promise<boolean> {
+    setChoreError(null);
+    try {
+      const res = await fetch("/api/chores/definitions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ label }),
+      });
+
+      if (res.status === 401) {
+        router.refresh();
+        return false;
+      }
+
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        chore?: ChoreInfo;
+        error?: string;
+      };
+
+      if (!res.ok || !data.ok || !data.chore) {
+        throw new Error(data.error || "No se pudo agregar la tarea.");
+      }
+
+      const added = data.chore;
+      setChores((prev) => ({
+        ...prev,
+        chores: [...prev.chores, added],
+        counts: {
+          carlos: { ...prev.counts.carlos, [added.id]: 0 },
+          kevin: { ...prev.counts.kevin, [added.id]: 0 },
+          miauma: { ...prev.counts.miauma, [added.id]: 0 },
+        },
+      }));
+      return true;
+    } catch (err) {
+      setChoreError(
+        err instanceof Error ? err.message : "No se pudo agregar la tarea."
+      );
+      return false;
+    }
+  }
+
   // Operaciones de Compras
   async function handleAddShopping(
     name: string,
-    quantity: string
+    quantity: string,
+    suggestedPrice: string
   ): Promise<boolean> {
     if (!memberId) return false;
     setShoppingError(null);
@@ -298,7 +376,12 @@ export function AppShell({
       const res = await fetch("/api/shopping", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, quantity, addedBy: memberId }),
+        body: JSON.stringify({
+          name,
+          quantity,
+          suggestedPrice: suggestedPrice || null,
+          addedBy: memberId,
+        }),
       });
       if (res.status === 401) {
         router.refresh();
@@ -322,22 +405,61 @@ export function AppShell({
     }
   }
 
-  async function handleToggleBought(item: ShoppingItemDTO) {
-    if (!memberId) return;
+  async function handleMarkBought(
+    item: ShoppingItemDTO,
+    paidPrice: string
+  ): Promise<boolean> {
+    if (!memberId) return false;
     setShoppingError(null);
 
-    const nextBought = !item.isBought;
+    try {
+      const res = await fetch(`/api/shopping/${item.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          isBought: true,
+          memberId,
+          paidPrice: paidPrice || null,
+        }),
+      });
+      if (res.status === 401) {
+        router.refresh();
+        return false;
+      }
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        item?: ShoppingItemDTO;
+        error?: string;
+      };
+      if (!res.ok || !data.ok || !data.item) {
+        throw new Error(data.error || "No se pudo marcar como comprado.");
+      }
+      setShoppingItems((curr) =>
+        curr.map((it) => (it.id === item.id ? data.item! : it))
+      );
+      return true;
+    } catch (err) {
+      setShoppingError(
+        err instanceof Error ? err.message : "Error al marcar como comprado."
+      );
+      return false;
+    }
+  }
+
+  async function handleUnmarkBought(item: ShoppingItemDTO) {
+    setShoppingError(null);
     const prevItems = shoppingItems;
 
-    // Optimista
+    // Optimista: desmarca y borra el total pagado
     setShoppingItems((curr) =>
       curr.map((it) =>
         it.id === item.id
           ? {
               ...it,
-              isBought: nextBought,
-              boughtBy: nextBought ? memberId : null,
-              boughtAt: nextBought ? new Date().toISOString() : null,
+              isBought: false,
+              boughtBy: null,
+              boughtAt: null,
+              paidPrice: null,
             }
           : it
       )
@@ -347,7 +469,7 @@ export function AppShell({
       const res = await fetch(`/api/shopping/${item.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ isBought: nextBought, memberId }),
+        body: JSON.stringify({ isBought: false }),
       });
       if (res.status === 401) {
         setShoppingItems(prevItems);
@@ -360,7 +482,7 @@ export function AppShell({
         error?: string;
       };
       if (!res.ok || !data.ok || !data.item) {
-        throw new Error(data.error || "No se pudo actualizar el producto.");
+        throw new Error(data.error || "No se pudo desmarcar el producto.");
       }
       setShoppingItems((curr) =>
         curr.map((it) => (it.id === item.id ? data.item! : it))
@@ -368,7 +490,7 @@ export function AppShell({
     } catch (err) {
       setShoppingItems(prevItems);
       setShoppingError(
-        err instanceof Error ? err.message : "Error al actualizar el producto."
+        err instanceof Error ? err.message : "Error al desmarcar el producto."
       );
     }
   }
@@ -376,14 +498,19 @@ export function AppShell({
   async function handleEditShopping(
     id: number,
     name: string,
-    quantity: string
+    quantity: string,
+    suggestedPrice: string
   ): Promise<boolean> {
     setShoppingError(null);
     try {
       const res = await fetch(`/api/shopping/${id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, quantity }),
+        body: JSON.stringify({
+          name,
+          quantity,
+          suggestedPrice: suggestedPrice || null,
+        }),
       });
       if (res.status === 401) {
         router.refresh();
@@ -404,6 +531,41 @@ export function AppShell({
     } catch (err) {
       setShoppingError(
         err instanceof Error ? err.message : "No se pudo editar el producto."
+      );
+      return false;
+    }
+  }
+
+  async function handleEditPaidPrice(
+    id: number,
+    paidPrice: string
+  ): Promise<boolean> {
+    setShoppingError(null);
+    try {
+      const res = await fetch(`/api/shopping/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ paidPrice: paidPrice || null }),
+      });
+      if (res.status === 401) {
+        router.refresh();
+        return false;
+      }
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        item?: ShoppingItemDTO;
+        error?: string;
+      };
+      if (!res.ok || !data.ok || !data.item) {
+        throw new Error(data.error || "No se pudo actualizar el precio.");
+      }
+      setShoppingItems((curr) =>
+        curr.map((it) => (it.id === id ? data.item! : it))
+      );
+      return true;
+    } catch (err) {
+      setShoppingError(
+        err instanceof Error ? err.message : "No se pudo actualizar el precio."
       );
       return false;
     }
@@ -482,22 +644,25 @@ export function AppShell({
     return (
       <MemberSelector
         currentMember={null}
+        theme={theme}
         onSelect={handleSelectMember}
+        onChangeTheme={handleChangeTheme}
       />
     );
   }
 
   const currentMember = MEMBER_MAP[memberId];
+  const currentPalette = getMemberPalette(currentMember, theme);
   const pendingShoppingCount = shoppingItems.filter((i) => !i.isBought).length;
 
   return (
     <div className="flex min-h-dvh flex-col pb-24">
       {/* Encabezado minimalista */}
-      <header className="sticky top-0 z-30 border-b border-[#E6DDD1] bg-[#FAF7F2]/95 px-4 py-3 backdrop-blur-xs">
+      <header className="sticky top-0 z-30 border-b border-[var(--border-warm)] bg-[var(--bg-cream)]/95 px-4 py-3 backdrop-blur-xs">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <LogoCatIcon size={26} />
-            <span className="text-base font-semibold tracking-tight text-[#2D2622]">
+            <LogoCatIcon size={30} />
+            <span className="text-base font-semibold tracking-tight text-[var(--ink)]">
               Casa de Gatos
             </span>
           </div>
@@ -507,16 +672,16 @@ export function AppShell({
               type="button"
               onClick={() => setShowSwitcher(true)}
               style={{
-                backgroundColor: currentMember.softBg,
-                borderColor: currentMember.border,
-                color: currentMember.text,
+                backgroundColor: currentPalette.softBg,
+                borderColor: currentPalette.border,
+                color: currentPalette.text,
               }}
               className="flex min-h-12 items-center gap-2 rounded-full border pl-1.5 pr-3 text-sm font-medium transition-opacity active:opacity-80"
-              aria-label={`Cambiar persona (actual: ${currentMember.name})`}
+              aria-label={`Cambiar persona o tema (actual: ${currentMember.name})`}
             >
               <CatAvatar
                 variant={currentMember.catVariant}
-                color={currentMember.color}
+                color={currentPalette.color}
                 size={28}
               />
               <span>{currentMember.name}</span>
@@ -526,7 +691,7 @@ export function AppShell({
               type="button"
               onClick={handleLogout}
               disabled={loggingOut}
-              className="flex min-h-12 min-w-12 items-center justify-center rounded-full border border-[#E6DDD1] bg-white px-2.5 text-xs font-medium text-[#6E635B] active:bg-[#F4EFE7]"
+              className="flex min-h-12 min-w-12 items-center justify-center rounded-full border border-[var(--border-warm)] bg-[var(--surface)] px-2.5 text-xs font-medium text-[var(--ink-muted)] active:bg-[var(--surface-soft)]"
               title="Salir de la sesión"
               aria-label="Cerrar sesión"
             >
@@ -541,12 +706,14 @@ export function AppShell({
         {activeTab === "tasks" && (
           <TasksSection
             activeMemberId={memberId}
+            theme={theme}
             chores={chores}
             period={period}
             loadingPeriod={loadingPeriod}
             onChangePeriod={handleChangePeriod}
             onIncrement={handleIncrementChore}
             onUndo={handleUndoChore}
+            onAddChore={handleAddChore}
             lastAction={lastAction}
             errorMessage={choreError}
             onDismissError={() => setChoreError(null)}
@@ -556,10 +723,13 @@ export function AppShell({
         {activeTab === "shopping" && (
           <ShoppingSection
             activeMemberId={memberId}
+            theme={theme}
             items={shoppingItems}
             onAdd={handleAddShopping}
-            onToggleBought={handleToggleBought}
+            onMarkBought={handleMarkBought}
+            onUnmarkBought={handleUnmarkBought}
             onEdit={handleEditShopping}
+            onEditPaidPrice={handleEditPaidPrice}
             onDelete={handleDeleteShopping}
             onClearBought={handleClearBought}
             errorMessage={shoppingError}
@@ -569,6 +739,7 @@ export function AppShell({
 
         {activeTab === "summary" && (
           <SummarySection
+            theme={theme}
             chores={chores}
             period={period}
             loadingPeriod={loadingPeriod}
@@ -580,7 +751,7 @@ export function AppShell({
       {/* Navegación inferior fija */}
       <nav
         aria-label="Navegación principal"
-        className="fixed bottom-0 left-1/2 z-30 w-full max-w-md -translate-x-1/2 border-t border-[#E6DDD1] bg-white/95 px-2 pb-[env(safe-area-inset-bottom)] backdrop-blur-xs"
+        className="fixed bottom-0 left-1/2 z-30 w-full max-w-md -translate-x-1/2 border-t border-[var(--border-warm)] bg-[var(--surface)]/95 px-2 pb-[env(safe-area-inset-bottom)] backdrop-blur-xs"
       >
         <div className="grid grid-cols-3 gap-1 py-1.5">
           {(
@@ -598,8 +769,8 @@ export function AppShell({
                 onClick={() => setActiveTab(tab.id)}
                 className={`relative flex min-h-13 flex-col items-center justify-center gap-0.5 rounded-2xl px-2 text-xs font-medium transition-colors ${
                   active
-                    ? "bg-[#FAF7F2] text-[#2D2622]"
-                    : "text-[#7A6F67] hover:text-[#2D2622]"
+                    ? "bg-[var(--surface-soft)] text-[var(--ink)]"
+                    : "text-[var(--ink-muted)] hover:text-[var(--ink)]"
                 }`}
                 aria-current={active ? "page" : undefined}
               >
@@ -609,7 +780,8 @@ export function AppShell({
                   {tab.id === "summary" && <SummaryNavIcon active={active} />}
                   {tab.id === "shopping" && pendingShoppingCount > 0 && (
                     <span
-                      className="absolute -top-1 -right-2.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#C26D4A] px-1 text-[10px] font-bold text-white"
+                      style={{ backgroundColor: currentPalette.color }}
+                      className="absolute -top-1 -right-2.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-bold text-white"
                       aria-label={`${pendingShoppingCount} pendientes`}
                     >
                       {pendingShoppingCount}
@@ -626,7 +798,9 @@ export function AppShell({
       {showSwitcher && (
         <MemberSelector
           currentMember={memberId}
+          theme={theme}
           onSelect={handleSelectMember}
+          onChangeTheme={handleChangeTheme}
           onClose={() => setShowSwitcher(false)}
           isModal
         />

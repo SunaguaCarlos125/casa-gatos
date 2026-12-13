@@ -1,13 +1,19 @@
 "use client";
 
 import React from "react";
-import { CHORES, MEMBERS, PeriodKey } from "@/lib/constants";
+import {
+  MEMBERS,
+  PeriodKey,
+  ThemeMode,
+  getMemberPalette,
+} from "@/lib/constants";
 import { ChoresPayload } from "@/lib/chores-service";
 import { CatAvatar } from "./CatIcons";
 import { PeriodTabs } from "./PeriodTabs";
 import { TallyMarks } from "./TallyMarks";
 
 interface SummarySectionProps {
+  theme: ThemeMode;
   chores: ChoresPayload;
   period: PeriodKey;
   loadingPeriod: boolean;
@@ -15,13 +21,14 @@ interface SummarySectionProps {
 }
 
 export function SummarySection({
+  theme,
   chores,
   period,
   loadingPeriod,
   onChangePeriod,
 }: SummarySectionProps) {
   const memberTotals = MEMBERS.map((member) => {
-    const total = CHORES.reduce(
+    const total = chores.chores.reduce(
       (acc, chore) => acc + (chores.counts[member.id]?.[chore.id] ?? 0),
       0
     );
@@ -41,18 +48,19 @@ export function SummarySection({
       />
 
       {/* Comparativa general por persona */}
-      <div className="rounded-3xl border border-[#E6DDD1] bg-white p-4 shadow-2xs">
+      <div className="rounded-3xl border border-[var(--border-warm)] bg-[var(--surface)] p-4 shadow-2xs">
         <div className="flex items-baseline justify-between">
-          <h2 className="text-base font-semibold text-[#2D2622]">
+          <h2 className="text-base font-semibold text-[var(--ink)]">
             ¿Quién hizo qué?
           </h2>
-          <span className="text-xs font-medium text-[#6E635B]">
+          <span className="text-xs font-medium text-[var(--ink-muted)]">
             Total: {grandTotal}
           </span>
         </div>
 
         <div className="mt-4 space-y-3.5">
           {memberTotals.map(({ member, total }) => {
+            const palette = getMemberPalette(member, theme);
             const pct =
               grandTotal === 0 ? 0 : Math.round((total / maxMemberTotal) * 100);
             const sharePct =
@@ -64,26 +72,26 @@ export function SummarySection({
                   <div className="flex items-center gap-2">
                     <CatAvatar
                       variant={member.catVariant}
-                      color={member.color}
+                      color={palette.color}
                       size={30}
                     />
-                    <span className="text-sm font-semibold text-[#2D2622]">
+                    <span className="text-sm font-semibold text-[var(--ink)]">
                       {member.name}
                     </span>
                   </div>
-                  <div className="text-right text-sm font-semibold tabular-nums text-[#2D2622]">
+                  <div className="text-right text-sm font-semibold tabular-nums text-[var(--ink)]">
                     {total}{" "}
-                    <span className="text-xs font-normal text-[#7A6F67]">
+                    <span className="text-xs font-normal text-[var(--ink-muted)]">
                       ({sharePct}%)
                     </span>
                   </div>
                 </div>
-                <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#F4EFE7]">
+                <div className="h-2.5 w-full overflow-hidden rounded-full bg-[var(--surface-soft)]">
                   <div
                     className="h-full rounded-full transition-all duration-300"
                     style={{
                       width: `${pct}%`,
-                      backgroundColor: member.color,
+                      backgroundColor: palette.color,
                     }}
                   />
                 </div>
@@ -95,11 +103,11 @@ export function SummarySection({
 
       {/* Desglose por tarea */}
       <div className="mt-4 space-y-3">
-        <h3 className="px-1 text-xs font-semibold tracking-wide text-[#6E635B] uppercase">
+        <h3 className="px-1 text-xs font-semibold tracking-wide text-[var(--ink-muted)] uppercase">
           Desglose por tarea
         </h3>
 
-        {CHORES.map((chore) => {
+        {chores.chores.map((chore) => {
           const choreTotal = MEMBERS.reduce(
             (sum, m) => sum + (chores.counts[m.id]?.[chore.id] ?? 0),
             0
@@ -107,19 +115,20 @@ export function SummarySection({
           return (
             <div
               key={chore.id}
-              className="rounded-3xl border border-[#E6DDD1] bg-white p-4 shadow-2xs"
+              className="rounded-3xl border border-[var(--border-warm)] bg-[var(--surface)] p-4 shadow-2xs"
             >
               <div className="flex items-center justify-between gap-2">
-                <h4 className="text-sm font-semibold text-[#2D2622]">
+                <h4 className="text-sm font-semibold text-[var(--ink)]">
                   {chore.label}
                 </h4>
-                <span className="rounded-full bg-[#FAF7F2] px-2.5 py-0.5 text-xs font-semibold tabular-nums text-[#6E635B]">
+                <span className="rounded-full bg-[var(--surface-soft)] px-2.5 py-0.5 text-xs font-semibold tabular-nums text-[var(--ink-muted)]">
                   {choreTotal}
                 </span>
               </div>
 
               <div className="mt-3 space-y-2">
                 {MEMBERS.map((member) => {
+                  const palette = getMemberPalette(member, theme);
                   const count = chores.counts[member.id]?.[chore.id] ?? 0;
                   return (
                     <div
@@ -129,16 +138,16 @@ export function SummarySection({
                       <div className="flex min-w-20 items-center gap-1.5">
                         <span
                           className="h-2.5 w-2.5 rounded-full"
-                          style={{ backgroundColor: member.color }}
+                          style={{ backgroundColor: palette.color }}
                           aria-hidden="true"
                         />
-                        <span className="font-medium text-[#4A413B]">
+                        <span className="font-medium text-[var(--ink)]">
                           {member.name}
                         </span>
                       </div>
                       <TallyMarks
                         count={count}
-                        color={member.color}
+                        color={palette.color}
                         compact
                       />
                     </div>

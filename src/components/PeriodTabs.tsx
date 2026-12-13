@@ -23,7 +23,7 @@ export function PeriodTabs({
       <div
         role="tablist"
         aria-label="Período de tiempo"
-        className="grid grid-cols-3 gap-1 rounded-2xl border border-[#E6DDD1] bg-[#F4EFE7] p-1"
+        className="grid grid-cols-3 gap-1 rounded-2xl border border-[var(--border-warm)] bg-[var(--surface-soft)] p-1"
       >
         {PERIODS.map((p) => {
           const active = period === p;
@@ -36,8 +36,8 @@ export function PeriodTabs({
               onClick={() => onChange(p)}
               className={`min-h-12 rounded-xl px-2 text-xs font-semibold transition-colors ${
                 active
-                  ? "bg-white text-[#2D2622] shadow-2xs"
-                  : "text-[#6E635B] hover:text-[#2D2622]"
+                  ? "bg-[var(--surface)] text-[var(--ink)] shadow-2xs"
+                  : "text-[var(--ink-muted)] hover:text-[var(--ink)]"
               }`}
             >
               {PERIOD_LABELS[p]}
@@ -45,7 +45,7 @@ export function PeriodTabs({
           );
         })}
       </div>
-      <div className="mt-1.5 flex items-center justify-between px-1 text-xs text-[#7A6F67]">
+      <div className="mt-1.5 flex items-center justify-between px-1 text-xs text-[var(--ink-muted)]">
         <span>{periodLabel}</span>
         {loading && <span>Actualizando...</span>}
       </div>
