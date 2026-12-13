@@ -15,6 +15,13 @@
       "when": 1797129865985,
       "tag": "0001_panoramic_riptide",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797165641382,
+      "tag": "0002_amazing_polaris",
+      "breakpoints": true
     }
   ]
 }

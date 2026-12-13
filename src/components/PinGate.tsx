@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
-import { LogoCatIcon } from "./CatIcons";
+import { SelinaPeekingIllustration } from "./CatIcons";
 
 export function PinGate() {
   const router = useRouter();
@@ -45,18 +45,21 @@ export function PinGate() {
 
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center px-5 py-8">
-      <div className="w-full rounded-3xl border border-[var(--border-warm)] bg-[var(--surface)] p-6 shadow-xs">
-        <div className="flex flex-col items-center text-center">
-          <div className="mb-3 flex h-16 w-16 items-center justify-center rounded-2xl border border-[var(--border-warm)] bg-[var(--bg-cream)]">
-            <LogoCatIcon size={44} />
-          </div>
-          <h1 className="text-xl font-semibold tracking-tight text-[var(--ink)]">
-            Casa de Gatos
-          </h1>
-          <p className="mt-1 text-sm text-[var(--ink-muted)]">
-            Ingresa la clave familiar para entrar
-          </p>
+      <div className="w-full">
+        {/* Selina asomándose sobre la tarjeta del PIN */}
+        <div className="-mb-4 flex justify-center">
+          <SelinaPeekingIllustration className="relative z-10" />
         </div>
+
+        <div className="w-full rounded-3xl border border-[var(--border-warm)] bg-[var(--surface)] p-6 pt-7 shadow-xs">
+          <div className="flex flex-col items-center text-center">
+            <h1 className="text-xl font-semibold tracking-tight text-[var(--ink)]">
+              Casa de Gatos
+            </h1>
+            <p className="mt-1 text-sm text-[var(--ink-muted)]">
+              Ingresa la clave familiar para entrar
+            </p>
+          </div>
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
           <div>
@@ -101,6 +104,7 @@ export function PinGate() {
         <p className="mt-5 text-center text-xs text-[var(--ink-subtle)]">
           Tu dispositivo recordará la sesión de forma segura.
         </p>
+        </div>
       </div>
     </main>
   );

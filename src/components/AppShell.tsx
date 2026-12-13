@@ -14,10 +14,12 @@ import {
   isValidMemberId,
   isValidTheme,
 } from "@/lib/constants";
-import { ChoresPayload } from "@/lib/chores-service";
-import { ShoppingItemDTO } from "@/lib/shopping-service";
+import type { ChoresPayload } from "@/lib/chores-service";
+import type { ShoppingItemDTO } from "@/lib/shopping-service";
+import type { FamilyEventDTO } from "@/lib/events-service";
 import {
   CatAvatar,
+  EventsNavIcon,
   LogoCatIcon,
   ShoppingNavIcon,
   SummaryNavIcon,
@@ -27,14 +29,17 @@ import { MemberSelector } from "./MemberSelector";
 import { LastActionInfo, TasksSection } from "./TasksSection";
 import { SummarySection } from "./SummarySection";
 import { ShoppingSection } from "./ShoppingSection";
+import { EventsSection } from "./EventsSection";
 
-type TabKey = "tasks" | "shopping" | "summary";
+type TabKey = "tasks" | "shopping" | "summary" | "events";
 
 interface AppShellProps {
   initialMember: MemberId | null;
   initialTheme: ThemeMode;
   initialChores: ChoresPayload;
   initialShoppingItems: ShoppingItemDTO[];
+  initialEvents: FamilyEventDTO[];
+  todayLaPaz: string;
 }
 
 function persistMemberPreference(memberId: MemberId) {
@@ -65,6 +70,8 @@ export function AppShell({
   initialTheme,
   initialChores,
   initialShoppingItems,
+  initialEvents,
+  todayLaPaz,
 }: AppShellProps) {
   const router = useRouter();
   const [memberId, setMemberId] = useState<MemberId | null>(initialMember);
@@ -84,6 +91,31 @@ export function AppShell({
   const [shoppingItems, setShoppingItems] =
     useState<ShoppingItemDTO[]>(initialShoppingItems);
   const [shoppingError, setShoppingError] = useState<string | null>(null);
+
+  // Estado Eventos
+  const [events, setEvents] = useState<FamilyEventDTO[]>(initialEvents);
+  const [eventError, setEventError] = useState<string | null>(null);
+
+  // Animación corta con carita de Selina al agregar tarea o evento
+  const [selinaNotice, setSelinaNotice] = useState<{
+    key: number;
+    text: string;
+  } | null>(null);
+  const noticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const showSelinaPop = useCallback((text: string) => {
+    if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current);
+    setSelinaNotice({ key: Date.now(), text });
+    noticeTimerRef.current = setTimeout(() => {
+      setSelinaNotice(null);
+    }, 2300);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current);
+    };
+  }, []);
 
   const periodRef = useRef<PeriodKey>(period);
   periodRef.current = period;
@@ -157,10 +189,28 @@ export function AppShell({
     }
   }, [router]);
 
+  const fetchEvents = useCallback(async () => {
+    try {
+      const res = await fetch("/api/events", { cache: "no-store" });
+      if (res.status === 401) {
+        router.refresh();
+        return;
+      }
+      if (!res.ok) return;
+      const data = (await res.json()) as { events: FamilyEventDTO[] };
+      if (Array.isArray(data.events)) {
+        setEvents(data.events);
+      }
+    } catch {
+      // Silencioso en refrescos automáticos
+    }
+  }, [router]);
+
   const refreshAll = useCallback(() => {
     void fetchChores(periodRef.current, false);
     void fetchShopping();
-  }, [fetchChores, fetchShopping]);
+    void fetchEvents();
+  }, [fetchChores, fetchShopping, fetchEvents]);
 
   // Actualiza al volver a la app y cada 30 segundos SOLO mientras esté visible
   useEffect(() => {
@@ -355,6 +405,7 @@ export function AppShell({
           miauma: { ...prev.counts.miauma, [added.id]: 0 },
         },
       }));
+      showSelinaPop("¡Selina anotó la tarea!");
       return true;
     } catch (err) {
       setChoreError(
@@ -662,6 +713,114 @@ export function AppShell({
     }
   }
 
+  // Operaciones de Eventos
+  function sortEvents(list: FamilyEventDTO[]): FamilyEventDTO[] {
+    return [...list].sort((a, b) => {
+      if (a.eventDate !== b.eventDate)
+        return a.eventDate.localeCompare(b.eventDate);
+      if (a.eventTime !== b.eventTime)
+        return a.eventTime.localeCompare(b.eventTime);
+      return a.id - b.id;
+    });
+  }
+
+  async function handleAddEvent(
+    title: string,
+    eventDate: string,
+    eventTime: string
+  ): Promise<boolean> {
+    setEventError(null);
+    try {
+      const res = await fetch("/api/events", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title, eventDate, eventTime }),
+      });
+      if (res.status === 401) {
+        router.refresh();
+        return false;
+      }
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        event?: FamilyEventDTO;
+        error?: string;
+      };
+      if (!res.ok || !data.ok || !data.event) {
+        throw new Error(data.error || "No se pudo guardar el evento.");
+      }
+      setEvents((prev) => sortEvents([...prev, data.event!]));
+      showSelinaPop("¡Selina agendó el evento!");
+      return true;
+    } catch (err) {
+      setEventError(
+        err instanceof Error ? err.message : "No se pudo guardar el evento."
+      );
+      return false;
+    }
+  }
+
+  async function handleEditEvent(
+    id: number,
+    title: string,
+    eventDate: string,
+    eventTime: string
+  ): Promise<boolean> {
+    setEventError(null);
+    try {
+      const res = await fetch(`/api/events/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title, eventDate, eventTime }),
+      });
+      if (res.status === 401) {
+        router.refresh();
+        return false;
+      }
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        event?: FamilyEventDTO;
+        error?: string;
+      };
+      if (!res.ok || !data.ok || !data.event) {
+        throw new Error(data.error || "No se pudo actualizar el evento.");
+      }
+      setEvents((prev) =>
+        sortEvents(prev.map((ev) => (ev.id === id ? data.event! : ev)))
+      );
+      return true;
+    } catch (err) {
+      setEventError(
+        err instanceof Error ? err.message : "No se pudo actualizar el evento."
+      );
+      return false;
+    }
+  }
+
+  async function handleDeleteEvent(id: number): Promise<boolean> {
+    setEventError(null);
+    const prevEvents = events;
+    setEvents((curr) => curr.filter((ev) => ev.id !== id));
+    try {
+      const res = await fetch(`/api/events/${id}`, { method: "DELETE" });
+      if (res.status === 401) {
+        setEvents(prevEvents);
+        router.refresh();
+        return false;
+      }
+      if (!res.ok) {
+        const data = (await res.json().catch(() => ({}))) as { error?: string };
+        throw new Error(data.error || "No se pudo borrar el evento.");
+      }
+      return true;
+    } catch (err) {
+      setEvents(prevEvents);
+      setEventError(
+        err instanceof Error ? err.message : "No se pudo borrar el evento."
+      );
+      return false;
+    }
+  }
+
   function handleSelectMember(next: MemberId) {
     setMemberId(next);
     persistMemberPreference(next);
@@ -786,19 +945,49 @@ export function AppShell({
             onChangePeriod={handleChangePeriod}
           />
         )}
+
+        {activeTab === "events" && (
+          <EventsSection
+            activeMemberId={memberId}
+            theme={theme}
+            todayISO={todayLaPaz}
+            events={events}
+            onAdd={handleAddEvent}
+            onEdit={handleEditEvent}
+            onDelete={handleDeleteEvent}
+            errorMessage={eventError}
+            onDismissError={() => setEventError(null)}
+          />
+        )}
       </main>
 
-      {/* Navegación inferior fija */}
+      {/* Notificación corta con carita de Selina al agregar tarea o evento */}
+      {selinaNotice && (
+        <div
+          key={selinaNotice.key}
+          role="status"
+          aria-live="polite"
+          className="animate-selina-pop pointer-events-none fixed bottom-20 left-1/2 z-40 flex -translate-x-1/2 items-center gap-2 rounded-full border border-[var(--border-warm)] bg-[var(--surface)] px-3.5 py-2 shadow-md"
+        >
+          <LogoCatIcon size={24} />
+          <span className="whitespace-nowrap text-xs font-semibold text-[var(--ink)]">
+            {selinaNotice.text}
+          </span>
+        </div>
+      )}
+
+      {/* Navegación inferior fija (4 pestañas adaptadas a 360 px) */}
       <nav
         aria-label="Navegación principal"
-        className="fixed bottom-0 left-1/2 z-30 w-full max-w-md -translate-x-1/2 border-t border-[var(--border-warm)] bg-[var(--surface)]/95 px-2 pb-[env(safe-area-inset-bottom)] backdrop-blur-xs"
+        className="fixed bottom-0 left-1/2 z-30 w-full max-w-md -translate-x-1/2 border-t border-[var(--border-warm)] bg-[var(--surface)]/95 px-1.5 pb-[env(safe-area-inset-bottom)] backdrop-blur-xs"
       >
-        <div className="grid grid-cols-3 gap-1 py-1.5">
+        <div className="grid grid-cols-4 gap-0.5 py-1.5">
           {(
             [
               { id: "tasks", label: "Tareas" },
               { id: "shopping", label: "Compras" },
               { id: "summary", label: "Resumen" },
+              { id: "events", label: "Eventos" },
             ] as const
           ).map((tab) => {
             const active = activeTab === tab.id;
@@ -807,7 +996,7 @@ export function AppShell({
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`relative flex min-h-13 flex-col items-center justify-center gap-0.5 rounded-2xl px-2 text-xs font-medium transition-colors ${
+                className={`relative flex min-h-13 flex-col items-center justify-center gap-0.5 rounded-2xl px-1 text-[11px] font-medium transition-colors ${
                   active
                     ? "bg-[var(--surface-soft)] text-[var(--ink)]"
                     : "text-[var(--ink-muted)] hover:text-[var(--ink)]"
@@ -818,6 +1007,7 @@ export function AppShell({
                   {tab.id === "tasks" && <TasksNavIcon active={active} />}
                   {tab.id === "shopping" && <ShoppingNavIcon active={active} />}
                   {tab.id === "summary" && <SummaryNavIcon active={active} />}
+                  {tab.id === "events" && <EventsNavIcon active={active} />}
                   {tab.id === "shopping" && pendingShoppingCount > 0 && (
                     <span
                       style={{ backgroundColor: currentPalette.color }}
@@ -828,7 +1018,7 @@ export function AppShell({
                     </span>
                   )}
                 </span>
-                <span>{tab.label}</span>
+                <span className="truncate">{tab.label}</span>
               </button>
             );
           })}

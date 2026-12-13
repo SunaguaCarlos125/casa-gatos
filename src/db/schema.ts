@@ -71,6 +71,23 @@ export const authRateLimits = pgTable("auth_rate_limits", {
     .notNull(),
 });
 
+export const familyEvents = pgTable(
+  "family_events",
+  {
+    id: serial("id").primaryKey(),
+    title: text("title").notNull(),
+    eventDate: text("event_date").notNull(), // YYYY-MM-DD (America/La_Paz)
+    eventTime: text("event_time").notNull(), // HH:MM (24h, America/La_Paz)
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    index("family_events_date_time_idx").on(table.eventDate, table.eventTime),
+  ]
+);
+
 export type ChoreRow = typeof chores.$inferSelect;
 export type ChoreLogRow = typeof choreLogs.$inferSelect;
 export type ShoppingItemRow = typeof shoppingItems.$inferSelect;
+export type FamilyEventRow = typeof familyEvents.$inferSelect;

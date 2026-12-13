@@ -310,7 +310,7 @@ export function ShoppingSection({
               No falta nada por comprar
             </p>
             <p className="mt-1 text-xs text-[var(--ink-muted)]">
-              La gata descansa tranquila. Agrega algo arriba si hace falta en
+              Selina descansa tranquila. Agrega algo arriba si hace falta en
               casa.
             </p>
           </div>

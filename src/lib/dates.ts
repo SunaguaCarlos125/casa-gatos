@@ -105,3 +105,31 @@ export function formatShortDateTimeLaPaz(isoDate: string | Date): string {
     hour12: false,
   }).format(date);
 }
+
+/**
+ * Devuelve la fecha actual en America/La_Paz en formato YYYY-MM-DD.
+ */
+export function getTodayLaPazISO(now: Date = new Date()): string {
+  const { year, month, day } = getLaPazParts(now);
+  return `${year}-${pad2(month)}-${pad2(day)}`;
+}
+
+const SHORT_WEEKDAYS_ES = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
+
+/**
+ * Formatea una fecha YYYY-MM-DD como "Dom 13 dic" (o "Dom 13 dic 2027" si es otro año).
+ */
+export function formatEventDateEs(
+  dateStr: string,
+  referenceYear?: number
+): string {
+  const [y, m, d] = dateStr.split("-").map(Number);
+  if (!y || !m || !d) return dateStr;
+  const utc = new Date(Date.UTC(y, m - 1, d));
+  const wd = SHORT_WEEKDAYS_ES[utc.getUTCDay()] ?? "";
+  const monthLabel = SHORT_MONTHS_ES[m - 1] ?? "";
+  if (referenceYear && y !== referenceYear) {
+    return `${wd} ${d} ${monthLabel} ${y}`;
+  }
+  return `${wd} ${d} ${monthLabel}`;
+}

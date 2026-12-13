@@ -309,7 +309,7 @@ export function TasksSection({
               type="text"
               value={newChoreName}
               onChange={(e) => setNewChoreName(e.target.value)}
-              placeholder="Ej. Sacar la basura, dar comida a la gata..."
+              placeholder="Ej. Sacar la basura, dar comida a Selina..."
               maxLength={80}
               className="min-h-12 w-full rounded-2xl border border-[var(--border-input)] bg-[var(--bg-cream)] px-3.5 text-sm text-[var(--ink)] outline-none focus:border-[#4F7A65] focus:bg-[var(--surface)]"
               autoFocus
