@@ -7,6 +7,15 @@ export const metadata: Metadata = {
   title: "Casa de Gatos — Tareas y Compras",
   description:
     "Aplicación familiar minimalista para registrar tareas de la casa y llevar la lista de compras.",
+  icons: {
+    icon: [
+      { url: "/icon.svg?v=2", type: "image/svg+xml" },
+      { url: "/icon?v=2", sizes: "192x192", type: "image/png" },
+      { url: "/icon-512?v=2", sizes: "512x512", type: "image/png" },
+    ],
+    apple: [{ url: "/apple-icon?v=2", sizes: "180x180", type: "image/png" }],
+    shortcut: "/icon?v=2",
+  },
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
