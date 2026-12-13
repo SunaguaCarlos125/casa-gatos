@@ -364,6 +364,45 @@ export function AppShell({
     }
   }
 
+  async function handleDeleteChore(choreId: string): Promise<boolean> {
+    setChoreError(null);
+    try {
+      const res = await fetch("/api/chores/definitions", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: choreId }),
+      });
+
+      if (res.status === 401) {
+        router.refresh();
+        return false;
+      }
+
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        error?: string;
+      };
+
+      if (!res.ok || !data.ok) {
+        throw new Error(data.error || "No se pudo quitar la tarea.");
+      }
+
+      setChores((prev) => ({
+        ...prev,
+        chores: prev.chores.filter((c) => c.id !== choreId),
+      }));
+      if (lastAction?.choreType === choreId) {
+        setLastAction(null);
+      }
+      return true;
+    } catch (err) {
+      setChoreError(
+        err instanceof Error ? err.message : "No se pudo quitar la tarea."
+      );
+      return false;
+    }
+  }
+
   // Operaciones de Compras
   async function handleAddShopping(
     name: string,
@@ -714,6 +753,7 @@ export function AppShell({
             onIncrement={handleIncrementChore}
             onUndo={handleUndoChore}
             onAddChore={handleAddChore}
+            onDeleteChore={handleDeleteChore}
             lastAction={lastAction}
             errorMessage={choreError}
             onDismissError={() => setChoreError(null)}

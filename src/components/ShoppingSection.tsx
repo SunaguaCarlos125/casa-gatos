@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import {
+  MEMBERS,
   MEMBER_MAP,
   MemberId,
   ThemeMode,
@@ -10,7 +11,7 @@ import {
 } from "@/lib/constants";
 import type { ShoppingItemDTO } from "@/lib/shopping-service";
 import { formatShortDateTimeLaPaz } from "@/lib/dates";
-import { SleepingCatIllustration } from "./CatIcons";
+import { CatAvatar, SleepingCatIllustration } from "./CatIcons";
 
 interface ShoppingSectionProps {
   activeMemberId: MemberId;
@@ -188,6 +189,53 @@ export function ShoppingSection({
           {pendingItems.length}{" "}
           {pendingItems.length === 1 ? "pendiente" : "pendientes"}
         </span>
+      </div>
+
+      {/* Contador de compras por cada gato (solo número) */}
+      <div
+        aria-label="Contador de compras por integrante"
+        className="mb-3 grid grid-cols-3 gap-2"
+      >
+        {MEMBERS.map((member) => {
+          const palette = getMemberPalette(member, theme);
+          const boughtCount = boughtItems.filter(
+            (i) => i.boughtBy === member.id
+          ).length;
+
+          return (
+            <div
+              key={member.id}
+              style={{
+                backgroundColor: palette.softBg,
+                borderColor: palette.border,
+              }}
+              className="flex flex-col items-center rounded-2xl border px-2 py-2 text-center"
+            >
+              <div className="flex items-center gap-1">
+                <CatAvatar
+                  variant={member.catVariant}
+                  color={palette.color}
+                  size={20}
+                />
+                <span
+                  className="text-xs font-semibold"
+                  style={{ color: palette.text }}
+                >
+                  {member.name}
+                </span>
+              </div>
+              <span
+                className="mt-0.5 text-lg font-bold tabular-nums leading-tight"
+                style={{ color: palette.color }}
+              >
+                {boughtCount}
+              </span>
+              <span className="text-[10px] text-[var(--ink-muted)]">
+                {boughtCount === 1 ? "compra" : "compras"}
+              </span>
+            </div>
+          );
+        })}
       </div>
 
       {errorMessage && (

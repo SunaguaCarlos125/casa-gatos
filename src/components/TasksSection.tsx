@@ -31,6 +31,7 @@ interface TasksSectionProps {
   onIncrement: (choreType: ChoreType) => Promise<void>;
   onUndo: (choreType: ChoreType, logId?: number) => Promise<void>;
   onAddChore: (label: string) => Promise<boolean>;
+  onDeleteChore: (choreId: string) => Promise<boolean>;
   lastAction: LastActionInfo | null;
   errorMessage: string | null;
   onDismissError: () => void;
@@ -46,6 +47,7 @@ export function TasksSection({
   onIncrement,
   onUndo,
   onAddChore,
+  onDeleteChore,
   lastAction,
   errorMessage,
   onDismissError,
@@ -59,6 +61,12 @@ export function TasksSection({
   const [showAddForm, setShowAddForm] = useState(false);
   const [newChoreName, setNewChoreName] = useState("");
   const [savingChore, setSavingChore] = useState(false);
+
+  const [confirmDeleteChore, setConfirmDeleteChore] = useState<{
+    id: string;
+    label: string;
+  } | null>(null);
+  const [deletingChore, setDeletingChore] = useState(false);
 
   function triggerAdd(choreType: ChoreType) {
     setPawBursts((prev) => ({
@@ -90,6 +98,19 @@ export function TasksSection({
       }
     } finally {
       setSavingChore(false);
+    }
+  }
+
+  async function handleConfirmDeleteChore() {
+    if (!confirmDeleteChore || deletingChore) return;
+    setDeletingChore(true);
+    try {
+      const ok = await onDeleteChore(confirmDeleteChore.id);
+      if (ok) {
+        setConfirmDeleteChore(null);
+      }
+    } finally {
+      setDeletingChore(false);
     }
   }
 
@@ -155,9 +176,21 @@ export function TasksSection({
               key={chore.id}
               className="rounded-3xl border border-[var(--border-warm)] bg-[var(--surface)] p-4 shadow-2xs"
             >
-              <h2 className="text-[15px] font-semibold leading-snug text-[var(--ink)]">
-                {chore.label}
-              </h2>
+              <div className="flex items-start justify-between gap-2">
+                <h2 className="pt-1 text-[15px] font-semibold leading-snug text-[var(--ink)]">
+                  {chore.label}
+                </h2>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setConfirmDeleteChore({ id: chore.id, label: chore.label })
+                  }
+                  className="min-h-10 shrink-0 rounded-xl px-2.5 text-xs font-medium text-[var(--ink-subtle)] hover:bg-[var(--danger-bg)] hover:text-[var(--danger-text)]"
+                  aria-label={`Quitar tarea ${chore.label}`}
+                >
+                  Quitar
+                </button>
+              </div>
 
               {/* Contadores con palitos y total de los 3 integrantes */}
               <div className="mt-3 space-y-2">
@@ -305,6 +338,48 @@ export function TasksSection({
           </form>
         )}
       </div>
+
+      {/* Aviso de confirmación para quitar tarea */}
+      {confirmDeleteChore && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 px-5"
+          role="alertdialog"
+          aria-modal="true"
+          aria-label="Confirmar quitar tarea"
+        >
+          <div className="w-full max-w-sm rounded-3xl border border-[var(--border-warm)] bg-[var(--surface)] p-5 shadow-sm">
+            <h3 className="text-base font-semibold text-[var(--ink)]">
+              ¿En serio quieres quitar esta tarea?
+            </h3>
+            <p className="mt-1.5 text-sm text-[var(--ink-muted)]">
+              Se quitará{" "}
+              <strong className="text-[var(--ink)]">
+                «{confirmDeleteChore.label}»
+              </strong>{" "}
+              para Carlos, Kevin y Miauma, y dejará de aparecer en Tareas y
+              Resumen.
+            </p>
+            <div className="mt-4 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setConfirmDeleteChore(null)}
+                disabled={deletingChore}
+                className="min-h-12 rounded-2xl border border-[var(--border-warm)] bg-[var(--bg-cream)] px-4 text-sm font-medium text-[var(--ink-muted)]"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleConfirmDeleteChore()}
+                disabled={deletingChore}
+                className="min-h-12 rounded-2xl bg-[#9A3B26] px-4 text-sm font-semibold text-white disabled:opacity-50"
+              >
+                {deletingChore ? "Quitando..." : "Sí, quitar"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }
